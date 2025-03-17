@@ -5,7 +5,7 @@ Delete any files found in "Recently Deleted"
 import datetime
 import logging
 import os
-from typing import Sequence, Set
+from typing import Sequence, Set, Optional
 
 from tzlocal import get_localzone
 
@@ -35,6 +35,7 @@ def autodelete_photos(
     folder_structure: str,
     directory: str,
     _sizes: Sequence[AssetVersionSize],
+    keep_icloud_recent_days: Optional[int],
 ) -> None:
     """
     Scans the "Recently Deleted" folder and deletes any matching files
@@ -65,6 +66,17 @@ def autodelete_photos(
                 # Just use the Unix epoch
                 created_date = datetime.datetime.fromtimestamp(0)
                 date_path = folder_structure.format(created_date)
+
+        if keep_icloud_recent_days is not None:
+            now = datetime.datetime.now(get_localzone())
+            age_days = (now - created_date).days
+            if age_days + 1 >= keep_icloud_recent_days:
+                logger.debug(
+                    "Skipping auto deletion of %s as it is within the keep_icloud_recent_days period (%d days old)",
+                    media.filename,
+                    age_days,
+                )
+                continue
 
         download_dir = os.path.join(directory, date_path)
 

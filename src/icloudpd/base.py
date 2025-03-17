@@ -516,6 +516,12 @@ CONTEXT_SETTINGS = {"help_option_names": ["-h", "--help"]}
     default=None,
 )
 @click.option(
+    "--keep-icloud-album",
+    help="Keep photos in the specified iCloud album. Deletes the rest. Should not be used with --delete-after-download or --auto-delete.",
+    default=None,
+    multiple=True,
+)
+@click.option(
     "--domain",
     help="What iCloud root domain to use. Use 'cn' for mainland China (default: 'com')",
     type=click.Choice(["com", "cn"]),
@@ -640,6 +646,7 @@ def main(
     threads_num: int,
     delete_after_download: bool,
     keep_icloud_recent_days: Optional[int],
+    keep_icloud_album: Optional[str],
     domain: str,
     watch_with_interval: Optional[int],
     dry_run: bool,
@@ -683,6 +690,10 @@ def main(
 
         if auto_delete and delete_after_download:
             print("--auto-delete and --delete-after-download are mutually exclusive")
+            sys.exit(2)
+
+        if auto_delete and not keep_icloud_recent_days:
+            print("--auto-delete should only be used with --keep-icloud-recent-days")
             sys.exit(2)
 
         if keep_icloud_recent_days and delete_after_download:
@@ -759,6 +770,7 @@ def main(
             threads_num=threads_num,
             delete_after_download=delete_after_download,
             keep_icloud_recent_days=keep_icloud_recent_days,
+            keep_icloud_album=keep_icloud_album,
             domain=domain,
             watch_with_interval=watch_with_interval,
             dry_run=dry_run,
@@ -836,6 +848,7 @@ def main(
             notification_script,
             delete_after_download,
             keep_icloud_recent_days,
+            keep_icloud_album,
             domain,
             logger,
             watch_with_interval,
@@ -1233,6 +1246,7 @@ def core(
     notification_script: Optional[str],
     delete_after_download: bool,
     keep_icloud_recent_days: Optional[int],
+    keep_icloud_album: Optional[str],
     domain: str,
     logger: logging.Logger,
     watch_interval: Optional[int],
@@ -1409,6 +1423,25 @@ def core(
             )
             photos_counter = 0
 
+            logger.debug(f"Keep iCloud albums: {keep_icloud_album}")
+            try:
+                # Create a set of photo IDs from all specified albums
+                keep_icloud_album_photo_ids = set()
+                for album_name in keep_icloud_album:
+                    try:
+                        album_obj = library_object.albums[album_name]
+                        keep_icloud_album_photo_ids.update(photo.id for photo in album_obj.photos)
+                        logger.debug(f"Added photos from album: {album_name}")
+                    except KeyError:
+                        logger.warning(
+                            "Could not find iCloud album '%s' set with --keep-icloud-album.",
+                            album_name,
+                        )
+                        return 1
+            except Exception as ex:
+                logger.error(f"Error processing albums: {ex}")
+                return 1
+
             now = datetime.datetime.now(get_localzone())
             photos_iterator = iter(photos_enumerator)
             while True:
@@ -1425,7 +1458,12 @@ def core(
                     if download_photo(consecutive_files_found, item) and delete_after_download:
                         should_delete = True
 
-                    if keep_icloud_recent_days is not None:
+                    if item.id in keep_icloud_album_photo_ids:
+                        logger.debug(
+                            "Skipping deletion of %s as it is in a preserved album",
+                            item.filename,
+                        )
+                    elif keep_icloud_recent_days is not None:
                         created_date = item.created.astimezone(get_localzone())
                         age_days = (now - created_date).days
                         logger.debug(f"Created date: {created_date}")
@@ -1477,7 +1515,7 @@ def core(
 
             if auto_delete:
                 autodelete_photos(
-                    logger, dry_run, library_object, folder_structure, directory, primary_sizes
+                    logger, dry_run, library_object, folder_structure, directory, primary_sizes, keep_icloud_recent_days
                 )
 
             if watch_interval:  # pragma: no cover
