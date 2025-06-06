@@ -629,7 +629,7 @@ def main(
     skip_live_photos: bool,
     xmp_sidecar: bool,
     force_size: bool,
-    auto_delete: bool,
+    auto_delete: Optional[int],
     only_print_filenames: bool,
     folder_structure: str,
     set_exif_datetime: bool,
@@ -690,10 +690,6 @@ def main(
 
         if auto_delete and delete_after_download:
             print("--auto-delete and --delete-after-download are mutually exclusive")
-            sys.exit(2)
-
-        if auto_delete and not keep_icloud_recent_days:
-            print("--auto-delete should only be used with --keep-icloud-recent-days")
             sys.exit(2)
 
         if keep_icloud_recent_days and delete_after_download:
@@ -1232,7 +1228,7 @@ def core(
     library: str,
     list_libraries: bool,
     skip_videos: bool,
-    auto_delete: bool,
+    auto_delete: Optional[int],
     only_print_filenames: bool,
     folder_structure: str,
     smtp_username: Optional[str],
@@ -1515,7 +1511,7 @@ def core(
 
             if auto_delete:
                 autodelete_photos(
-                    logger, dry_run, library_object, folder_structure, directory, primary_sizes, keep_icloud_recent_days
+                    logger, dry_run, library_object, folder_structure, directory, primary_sizes, auto_delete
                 )
 
             if watch_interval:  # pragma: no cover

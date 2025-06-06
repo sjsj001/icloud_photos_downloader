@@ -25,7 +25,7 @@ class Config:
         skip_live_photos: bool,
         xmp_sidecar: bool,
         force_size: bool,
-        auto_delete: bool,
+        auto_delete: Optional[int],
         only_print_filenames: bool,
         folder_structure: str,
         set_exif_datetime: bool,

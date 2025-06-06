@@ -35,7 +35,7 @@ def autodelete_photos(
     folder_structure: str,
     directory: str,
     _sizes: Sequence[AssetVersionSize],
-    keep_icloud_recent_days: Optional[int],
+    auto_delete: Optional[int],
 ) -> None:
     """
     Scans the "Recently Deleted" folder and deletes any matching files
@@ -67,12 +67,12 @@ def autodelete_photos(
                 created_date = datetime.datetime.fromtimestamp(0)
                 date_path = folder_structure.format(created_date)
 
-        if keep_icloud_recent_days is not None:
+        if auto_delete is not None:
             now = datetime.datetime.now(get_localzone())
             age_days = (now - created_date).days
-            if age_days + 1 >= keep_icloud_recent_days:
+            if age_days >= auto_delete:
                 logger.debug(
-                    "Skipping auto deletion of %s as it is within the keep_icloud_recent_days period (%d days old)",
+                    "Skipping auto deletion of %s as it is within the auto_delete period (%d days old)",
                     media.filename,
                     age_days,
                 )
