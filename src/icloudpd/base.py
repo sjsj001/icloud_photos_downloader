@@ -413,7 +413,8 @@ CONTEXT_SETTINGS = {"help_option_names": ["-h", "--help"]}
     "--auto-delete",
     help='Scans the "Recently Deleted" folder and deletes any files found in there. '
     + "(If you restore the photo in iCloud, it will be downloaded again.)",
-    is_flag=True,
+    type=click.IntRange(0),
+    default=None,
 )
 @click.option(
     "--only-print-filenames",
