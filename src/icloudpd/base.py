@@ -1173,7 +1173,7 @@ def core_single_run(
                             status_exchange.get_progress().photos_last_message = message
                         status_exchange.get_progress().reset()
 
-                    if user_config.auto_delete:
+                    if user_config.auto_delete > 0:
                         autodelete_photos(
                             logger,
                             user_config.dry_run,
@@ -1183,6 +1183,7 @@ def core_single_run(
                             user_config.sizes,
                             lp_filename_generator,
                             user_config.align_raw,
+                            user_config.auto_delete,
                         )
                     else:
                         pass

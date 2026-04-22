@@ -128,7 +128,8 @@ def add_options_for_user(parser: argparse.ArgumentParser) -> argparse.ArgumentPa
         "--auto-delete",
         help='Scan the "Recently Deleted" folder and delete any files found there. '
         + "(If you restore the photo in iCloud, it will be downloaded again.)",
-        action="store_true",
+        type=int,
+        default=None,
     )
     cloned.add_argument(
         "--folder-structure",

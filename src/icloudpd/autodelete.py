@@ -39,6 +39,7 @@ def autodelete_photos(
     _sizes: Sequence[AssetVersionSize],
     lp_filename_generator: Callable[[str], str],
     raw_policy: RawTreatmentPolicy,
+    auto_delete: int,
 ) -> None:
     """
     Scans the "Recently Deleted" folder and deletes any matching files
@@ -74,6 +75,17 @@ def autodelete_photos(
                 # Just use the Unix epoch
                 created_date = datetime.datetime.fromtimestamp(0)
                 date_path = folder_structure.format(created_date)
+
+        if auto_delete is not None and auto_delete > 0:
+            now = datetime.datetime.now(get_localzone())
+            age_days = (now - created_date).days
+            if age_days >= auto_delete:
+                logger.debug(
+                    "Skipping auto deletion of %s as it is within the auto_delete period (%d days old)",
+                    media.filename,
+                    age_days,
+                )
+                continue
 
         download_dir = os.path.join(directory, date_path)
 
